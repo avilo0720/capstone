@@ -7297,8 +7297,15 @@ svg use {
   gap: 0.5rem;
 }
 
-.download-options-columns-field.--hidden {
+.download-options-columns-field.--hidden,
+#downloadOptionsTogglesField.--hidden {
   display: none;
+}
+
+.download-options-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .download-options-chips {

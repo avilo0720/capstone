@@ -107,6 +107,10 @@
           <article class="reports-library__card">
             <h3>Procurement requests</h3>
             <p>All request slips with status, signers, quantities, and dates.</p>
+            <label class="reports-library__check">
+              <input type="checkbox" id="reportsProcurementParticulars" />
+              <span>Include particulars (items on each slip)</span>
+            </label>
             <button type="button" class="reportDownloadBtn" data-report="procurement">Download</button>
           </article>
         @endif

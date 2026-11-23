@@ -2,13 +2,13 @@
 import Storage from "./API.js";
 import { refreshLeadTime } from "./Settings.js";
 import DashboardUi from "./Dashboard.js?v=104";
-import InventoryUi from "./InventoryView.js?v=112";
-import ForecastingUi from "./ForecastingView.js?v=105";
-import ReportsView from "./ReportsView.js?v=118";
-import CalendarView from "./CalendarView.js?v=103";
+import InventoryUi from "./InventoryView.js?v=113";
+import ForecastingUi from "./ForecastingView.js?v=106";
+import ReportsView from "./ReportsView.js?v=120";
+import CalendarView from "./CalendarView.js?v=104";
 import UsersView from "./UsersView.js?v=2";
 import ActivityLogsView from "./ActivityLogsView.js?v=101";
-import ProcurementView from "./ProcurementView.js?v=104";
+import ProcurementView from "./ProcurementView.js?v=106";
 import IssuanceView from "./IssuanceView.js";
 
 const POLL_MS = 2000;

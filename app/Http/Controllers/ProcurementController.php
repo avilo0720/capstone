@@ -46,7 +46,24 @@ class ProcurementController extends Controller
             $query->where('status', $status);
         }
 
-        $rows = $query->get()->map(fn (ProcurementRequest $row) => $this->serialize($request, $row, false));
+        // ?with_items=1 adds each request's lines (for the report's Particulars column).
+        $withItems = $request->boolean('with_items');
+        if ($withItems) {
+            $query->with('items');
+        }
+
+        $rows = $query->get()->map(function (ProcurementRequest $row) use ($request, $withItems) {
+            $payload = $this->serialize($request, $row, false);
+            if ($withItems) {
+                $payload['items'] = $row->items->map(fn (ProcurementRequestItem $line) => [
+                    'title' => $line->title,
+                    'size' => $line->size,
+                    'requested_qty' => (int) $line->requested_qty,
+                ])->values();
+            }
+
+            return $payload;
+        });
 
         return response()->json(['requests' => $rows]);
     }

@@ -1,6 +1,6 @@
 import Storage, { fetchAssignees } from "./API.js";
 import Pagination from "./Pagination.js";
-import DownloadOptions from "./DownloadOptions.js";
+import DownloadOptions from "./DownloadOptions.js?v=2";
 import confirmAction, { notifyAlert, pickAssignee } from "./ConfirmDialog.js";
 import { computeForecasts } from "./ForecastEngine.js";
 import { barChartGutters, contentWidth, fitText } from "./ChartLayout.js";

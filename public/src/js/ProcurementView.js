@@ -3,7 +3,7 @@ import { bindBackdropClose } from "./OverlayDismiss.js";
 import { renderActivityChanges } from "./ActivityChanges.js?v=101";
 import Pagination from "./Pagination.js";
 import { fetchAssignees } from "./API.js";
-import DownloadOptions from "./DownloadOptions.js";
+import DownloadOptions from "./DownloadOptions.js?v=2";
 import Loading from "./Loading.js";
 import { getLeadTimeMonths } from "./Settings.js";
 
@@ -1435,11 +1435,33 @@ class ProcurementView {
     });
   }
 
-  getProcurementExportData(sourceRows = this.filtered(), statusFilter = this.statusFilter) {
+  /** Each request's requested lines, by request id, for the Particulars column. Loaded once per download. */
+  async loadParticulars() {
+    if (!this.particularsCache) {
+      this.particularsCache = fetch("/api/procurement-requests?with_items=1")
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Could not load the request items."))))
+        .then((data) => new Map((data.requests || []).map((r) => [r.id, r.items || []])))
+        .catch((err) => {
+          this.particularsCache = null;
+          throw err;
+        });
+    }
+    return this.particularsCache;
+  }
+
+  particularsText(lines = []) {
+    return lines
+      .filter((line) => Number(line.requested_qty) > 0)
+      .map((line) => `${line.requested_qty}${line.size ? ` ${line.size}` : ""} - ${line.title}`)
+      .join("\n") || "—";
+  }
+
+  getProcurementExportData(sourceRows = this.filtered(), statusFilter = this.statusFilter, particulars = null) {
     const headers = [
       "RS Number",
       "Source",
       "Status",
+      ...(particulars ? ["Particulars"] : []),
       "Purpose",
       "Destination",
       "Department",
@@ -1461,6 +1483,7 @@ class ProcurementView {
         row.rs_number || `#${row.id}`,
         row.original_filename || row.source || "—",
         badge.label,
+        ...(particulars ? [this.particularsText(particulars.get(row.id))] : []),
         row.purpose || "—",
         row.destination || "—",
         row.department_name || "—",
@@ -1486,29 +1509,41 @@ class ProcurementView {
   }
 
   /** Used by the Reports tab: loads every request in the current inventory and opens the download dialog. */
-  async exportForReports() {
+  async exportForReports(particulars = false) {
     try {
       const res = await fetch("/api/procurement-requests");
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not load procurement requests.");
       const requests = Array.isArray(data.requests) ? data.requests : [];
-      return this.exportReport(() => this.getProcurementExportData(requests, "all"), requests.length);
+      return this.exportReport(
+        (lines) => this.getProcurementExportData(requests, "all", lines),
+        requests.length,
+        particulars
+      );
     } catch (err) {
       notifyAlert(err.message || "Could not load procurement requests.");
       return false;
     }
   }
 
-  exportReport(getExportData = () => this.getProcurementExportData(), rowCount = this.filtered().length) {
+  exportReport(
+    getExportData = (particulars) => this.getProcurementExportData(this.filtered(), this.statusFilter, particulars),
+    rowCount = this.filtered().length,
+    particularsOn = false
+  ) {
     if (!rowCount) {
       notifyAlert("Nothing to export for the current filters.");
       return Promise.resolve(false);
     }
 
+    this.particularsCache = null;
+    const buildData = async (options) =>
+      getExportData(options.toggles?.particulars ? await this.loadParticulars() : null);
+
     return DownloadOptions.open(
       { format: "pdf", paper: "A4", orientation: "landscape" },
       async (options) => {
-        const { headers, rows: exportRows, title } = getExportData();
+        const { headers, rows: exportRows, title } = await buildData(options);
         const endpoint = options.format === "pdf"
           ? "/api/export/procurement/pdf"
           : "/api/export/procurement/excel";
@@ -1539,8 +1574,16 @@ class ProcurementView {
         URL.revokeObjectURL(url);
       },
       {
+        toggles: [
+          {
+            key: "particulars",
+            label: "Particulars (items on each slip)",
+            hint: "Adds a column listing each slip's requested items: quantity, unit and name",
+            value: particularsOn,
+          },
+        ],
         fetchPreview: async (options, signal) => {
-          const { headers, rows: exportRows, title } = getExportData();
+          const { headers, rows: exportRows, title } = await buildData(options);
           const payload = { format: options.format, headers, rows: exportRows, title };
           if (options.format === "pdf") {
             payload.paper = options.paper;

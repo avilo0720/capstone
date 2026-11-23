@@ -19,6 +19,10 @@ class DownloadOptions {
     this.onConfirm = null;
     this.fetchPreview = null;
     this.columnApi = null;
+    this.togglesField = null;
+    this.togglesContainer = null;
+    // Switches a caller adds through extras.toggles, by key: { key: true/false }.
+    this.toggleValues = {};
     this.previewUrl = null;
     this.previewTimer = null;
     this.previewAbort = null;
@@ -41,6 +45,8 @@ class DownloadOptions {
     this.confirmBtn = document.getElementById("downloadOptionsConfirm");
     this.columnsField = document.getElementById("downloadOptionsColumnsField");
     this.columnsContainer = document.getElementById("downloadOptionsColumns");
+    this.togglesField = document.getElementById("downloadOptionsTogglesField");
+    this.togglesContainer = document.getElementById("downloadOptionsToggles");
     this.previewSection = document.getElementById("downloadOptionsPreviewSection");
     this.previewFrame = document.getElementById("downloadPreviewFrame");
     this.previewLoading = document.getElementById("downloadPreviewLoading");
@@ -102,6 +108,15 @@ class DownloadOptions {
         if (!key) return;
         this.columnApi.onToggle(key);
         this.renderColumnChips();
+        this.queuePreviewRefresh();
+      });
+    }
+
+    if (this.togglesContainer) {
+      this.togglesContainer.addEventListener("change", (e) => {
+        const input = e.target.closest("input[data-toggle]");
+        if (!input) return;
+        this.toggleValues[input.dataset.toggle] = input.checked;
         this.queuePreviewRefresh();
       });
     }
@@ -201,8 +216,25 @@ class DownloadOptions {
       .join("");
   }
 
+  renderToggles(toggles) {
+    if (!this.togglesField || !this.togglesContainer) return;
+    this.toggleValues = {};
+    toggles.forEach((t) => {
+      this.toggleValues[t.key] = Boolean(t.value);
+    });
+    this.togglesContainer.innerHTML = toggles
+      .map((t) => `
+        <label class="procurement-mine-toggle" title="${t.hint || ""}">
+          <span class="procurement-mine-toggle__label">${t.label}</span>
+          <input type="checkbox" data-toggle="${t.key}"${t.value ? " checked" : ""} />
+          <span class="procurement-mine-toggle__switch" aria-hidden="true"></span>
+        </label>`)
+      .join("");
+    this.togglesField.classList.toggle("--hidden", toggles.length === 0);
+  }
+
   currentOptions() {
-    const result = { ...this.options };
+    const result = { ...this.options, toggles: { ...this.toggleValues } };
     if (result.format !== "pdf") {
       delete result.paper;
       delete result.orientation;
@@ -338,6 +370,7 @@ class DownloadOptions {
       this.onConfirm = onConfirm;
       this.fetchPreview = typeof extras.fetchPreview === "function" ? extras.fetchPreview : null;
       this.columnApi = extras.columns || null;
+      this.renderToggles(Array.isArray(extras.toggles) ? extras.toggles : []);
 
       this.setActiveChip("format", defaults.format || "pdf");
       this.setActiveChip("paper", defaults.paper || "A4");

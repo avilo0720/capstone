@@ -1,16 +1,16 @@
 import Storage from "./API.js";
 import Pagination from "./Pagination.js";
-import DownloadOptions from "./DownloadOptions.js";
+import DownloadOptions from "./DownloadOptions.js?v=2";
 import { computeForecasts } from "./ForecastEngine.js";
 import { buildForecastAlerts, monthsLeftLabel, restockWindowLabel } from "./ForecastAlerts.js";
 import { notifyAlert } from "./ConfirmDialog.js";
 import { bindBackdropClose } from "./OverlayDismiss.js";
 import { barChartGutters, contentWidth, fitText } from "./ChartLayout.js";
 // Same specifiers as app.js so the Reports tab shares one instance of each page module.
-import InventoryView from "./InventoryView.js?v=112";
-import ForecastingView from "./ForecastingView.js?v=105";
-import ProcurementView from "./ProcurementView.js?v=104";
-import CalendarView from "./CalendarView.js?v=103";
+import InventoryView from "./InventoryView.js?v=113";
+import ForecastingView from "./ForecastingView.js?v=106";
+import ProcurementView from "./ProcurementView.js?v=106";
+import CalendarView from "./CalendarView.js?v=104";
 
 class ReportsView {
   constructor() {
@@ -323,7 +323,10 @@ class ReportsView {
       const mode = document.getElementById('reportsForecastMode')?.value || 'forecast';
       return ForecastingView.exportForReports(mode);
     }
-    if (report === 'procurement') return ProcurementView.exportForReports();
+    if (report === 'procurement') {
+      const particulars = document.getElementById('reportsProcurementParticulars')?.checked ?? false;
+      return ProcurementView.exportForReports(particulars);
+    }
     if (report === 'calendar') {
       const value = document.getElementById('reportsCalendarMonth')?.value || '';
       const [year, month] = value.split('-').map(Number);

@@ -1,6 +1,6 @@
 import Storage from "./API.js";
 import Pagination from "./Pagination.js";
-import DownloadOptions from "./DownloadOptions.js";
+import DownloadOptions from "./DownloadOptions.js?v=2";
 import confirmAction, { notifyAlert } from "./ConfirmDialog.js";
 import { promptNumber } from "./NumberPrompt.js";
 import { formatLeadTime, getLeadTimeMonths, saveLeadTime } from "./Settings.js";

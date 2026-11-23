@@ -62,6 +62,11 @@
           </div>
           <div class="download-options-chips download-options-chips--multi" id="downloadOptionsColumns"></div>
         </div>
+
+        <div class="download-options-field --hidden" id="downloadOptionsTogglesField">
+          <p class="download-options-field__label">Include</p>
+          <div class="download-options-toggles" id="downloadOptionsToggles"></div>
+        </div>
       </div>
 
       <div class="download-options-modal__preview" id="downloadOptionsPreviewSection">

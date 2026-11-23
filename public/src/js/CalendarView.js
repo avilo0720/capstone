@@ -2,7 +2,7 @@ import Pagination from "./Pagination.js";
 import confirmAction, { notifyAlert } from "./ConfirmDialog.js";
 import { bindBackdropClose } from "./OverlayDismiss.js";
 import Storage from "./API.js";
-import DownloadOptions from "./DownloadOptions.js";
+import DownloadOptions from "./DownloadOptions.js?v=2";
 
 const NOTE_COLORS = [
   { key: "blue", label: "Blue" },

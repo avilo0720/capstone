@@ -102,7 +102,7 @@ class ExportService
                 $class = $this->pdfCellClass($originalHeader);
                 $value = $this->formatPdfCell((string) ($cell ?? ''), $originalHeader);
                 $html .= '<td' . ($class !== '' ? ' class="' . $class . '"' : '') . '>'
-                    . htmlspecialchars($value) . '</td>';
+                    . nl2br(htmlspecialchars($value)) . '</td>';
             }
             $html .= '</tr>';
         }
@@ -200,6 +200,7 @@ class ExportService
 
         if ($title === null) {
             $sheet->fromArray([$headers, ...$rows], null, 'A1', true);
+            $this->styleParticularsColumn($sheet, $headers, $rows, 1);
 
             return $spreadsheet;
         }
@@ -226,10 +227,28 @@ class ExportService
             for ($index = 1; $index <= count($headers); $index++) {
                 $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($index))->setAutoSize(true);
             }
+            $this->styleParticularsColumn($sheet, $headers, $rows, $headerRow);
             $sheet->freezePane('A'.($headerRow + 1));
         }
 
         return $spreadsheet;
+    }
+
+    /** One item per line in a Particulars column: a fixed, wrapping column and rows aligned to the top. */
+    private function styleParticularsColumn($sheet, array $headers, array $rows, int $headerRow): void
+    {
+        $particulars = array_search('Particulars', $headers, true);
+        if ($particulars === false || !$rows) {
+            return;
+        }
+
+        $column = Coordinate::stringFromColumnIndex($particulars + 1);
+        $lastColumn = Coordinate::stringFromColumnIndex(count($headers));
+        $firstRow = $headerRow + 1;
+        $lastRow = $headerRow + count($rows);
+        $sheet->getColumnDimension($column)->setAutoSize(false)->setWidth(55);
+        $sheet->getStyle($column.$firstRow.':'.$column.$lastRow)->getAlignment()->setWrapText(true);
+        $sheet->getStyle('A'.$firstRow.':'.$lastColumn.$lastRow)->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
     }
 
     /** "the next 3 months" style label for the forecast window the alerts were built with. */
@@ -544,7 +563,7 @@ class ExportService
         }
 
         return match ($header) {
-            'Item Description' => 'item-col',
+            'Item Description', 'Particulars' => 'item-col',
             'Size', 'Size/Unit', 'Unit' => 'size-col nowrap',
             'Unit Cost', 'Total Cost', 'Cost per Item (Net of VAT)', 'Total Amount Issued (Net of VAT)' => 'cost-col',
             'Trigger Point' => 'trigger-col nowrap',
