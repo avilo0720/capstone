@@ -1438,7 +1438,8 @@ class ProcurementView {
   /** Each request's requested lines, by request id, for the Particulars column. Loaded once per download. */
   async loadParticulars() {
     if (!this.particularsCache) {
-      this.particularsCache = fetch("/api/procurement-requests?with_items=1")
+      const query = new URLSearchParams({ with_items: "1", ...(this.exportQuery || {}) });
+      this.particularsCache = fetch(`/api/procurement-requests?${query}`)
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Could not load the request items."))))
         .then((data) => new Map((data.requests || []).map((r) => [r.id, r.items || []])))
         .catch((err) => {
@@ -1456,9 +1457,11 @@ class ProcurementView {
       .join("\n") || "—";
   }
 
-  getProcurementExportData(sourceRows = this.filtered(), statusFilter = this.statusFilter, particulars = null) {
+  getProcurementExportData(sourceRows = this.filtered(), statusFilter = this.statusFilter, particulars = null, scope = {}) {
+    const allInventories = scope.scope === "all";
     const headers = [
       "RS Number",
+      ...(allInventories ? ["Inventory"] : []),
       "Source",
       "Status",
       ...(particulars ? ["Particulars"] : []),
@@ -1481,6 +1484,7 @@ class ProcurementView {
       const badge = STATUS[row.status] || STATUS.pending;
       return [
         row.rs_number || `#${row.id}`,
+        ...(allInventories ? [row.inventory_name || "—"] : []),
         row.original_filename || row.source || "—",
         badge.label,
         ...(particulars ? [this.particularsText(particulars.get(row.id))] : []),
@@ -1503,22 +1507,36 @@ class ProcurementView {
     const filterLabel = statusFilter === "all"
       ? "All requests"
       : (STATUS[statusFilter]?.label || statusFilter);
-    const title = `Procurement Report — ${filterLabel}`;
+    const parts = [filterLabel];
+    if (allInventories) parts.push("All inventories");
+    if (scope.month) {
+      const [y, m] = scope.month.split("-").map(Number);
+      parts.push(new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
+    }
+    const title = `Procurement Report — ${parts.join(" · ")}`;
 
     return { headers, rows, title };
   }
 
   /** Used by the Reports tab: loads every request in the current inventory and opens the download dialog. */
-  async exportForReports(particulars = false) {
+  async exportForReports(particulars = false, { scope = "current", month = "" } = {}) {
     try {
-      const res = await fetch("/api/procurement-requests");
+      const filters = {};
+      if (scope === "all") filters.scope = "all";
+      if (month) filters.month = month;
+      const res = await fetch(`/api/procurement-requests?${new URLSearchParams(filters)}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not load procurement requests.");
       const requests = Array.isArray(data.requests) ? data.requests : [];
+      if (!requests.length) {
+        notifyAlert(month ? "No procurement requests were made in that month." : "There are no procurement requests to export.");
+        return false;
+      }
       return this.exportReport(
-        (lines) => this.getProcurementExportData(requests, "all", lines),
+        (lines) => this.getProcurementExportData(requests, "all", lines, { scope, month }),
         requests.length,
-        particulars
+        particulars,
+        filters
       );
     } catch (err) {
       notifyAlert(err.message || "Could not load procurement requests.");
@@ -1529,7 +1547,8 @@ class ProcurementView {
   exportReport(
     getExportData = (particulars) => this.getProcurementExportData(this.filtered(), this.statusFilter, particulars),
     rowCount = this.filtered().length,
-    particularsOn = false
+    particularsOn = false,
+    exportQuery = {}
   ) {
     if (!rowCount) {
       notifyAlert("Nothing to export for the current filters.");
@@ -1537,6 +1556,7 @@ class ProcurementView {
     }
 
     this.particularsCache = null;
+    this.exportQuery = exportQuery;
     const buildData = async (options) =>
       getExportData(options.toggles?.particulars ? await this.loadParticulars() : null);
 

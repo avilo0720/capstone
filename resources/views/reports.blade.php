@@ -107,6 +107,17 @@
           <article class="reports-library__card">
             <h3>Procurement requests</h3>
             <p>All request slips with status, signers, quantities, and dates.</p>
+            <label class="reports-library__field">
+              <span>Inventory</span>
+              <select id="reportsProcurementScope">
+                <option value="current">Current inventory</option>
+                <option value="all">All inventories</option>
+              </select>
+            </label>
+            <label class="reports-library__field">
+              <span>Month (clear it for all months)</span>
+              <input type="month" id="reportsProcurementMonth" value="{{ now()->format('Y-m') }}" />
+            </label>
             <label class="reports-library__check">
               <input type="checkbox" id="reportsProcurementParticulars" />
               <span>Include particulars (items on each slip)</span>

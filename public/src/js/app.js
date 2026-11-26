@@ -1,11 +1,11 @@
 import DashboardUi from "./Dashboard.js?v=104";
 import InventoryUi from "./InventoryView.js?v=113";
 import ForecastingUi from "./ForecastingView.js?v=106";
-import ReportsView from "./ReportsView.js?v=120";
+import ReportsView from "./ReportsView.js?v=121";
 import CalendarView from "./CalendarView.js?v=104";
 import UsersView from "./UsersView.js?v=2";
 import ActivityLogsView from "./ActivityLogsView.js?v=101";
-import ProcurementView from "./ProcurementView.js?v=106";
+import ProcurementView from "./ProcurementView.js?v=107";
 import IssuanceView from "./IssuanceView.js";
 import Storage from "./API.js";
 import confirmAction, { notifyAlert } from "./ConfirmDialog.js";
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     app.startSessionMonitor();
     app.initNotifications();
-    import("./Realtime.js?v=17")
+    import("./Realtime.js?v=18")
       .then(({ startRealtime }) => {
         startRealtime({
           onNotifications: () => app.fetchAndRenderNotifications(),

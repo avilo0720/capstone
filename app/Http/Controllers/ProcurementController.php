@@ -31,16 +31,28 @@ class ProcurementController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $inventoryId = InventoryContext::currentId($request);
-        if (!$inventoryId) {
+        // ?scope=all lists requests from every inventory the user can open (for reports).
+        $allInventories = $request->query('scope') === 'all';
+        $inventoryIds = $allInventories
+            ? InventoryContext::allowed($request)->pluck('id')->all()
+            : array_filter([InventoryContext::currentId($request)]);
+        if (!$inventoryIds) {
             return response()->json(['requests' => []]);
         }
 
         $status = $request->query('status');
         $query = ProcurementRequest::query()
             ->with($this->detailRelations())
-            ->where('inventory_id', $inventoryId)
+            ->with('inventory:id,name')
+            ->whereIn('inventory_id', $inventoryIds)
             ->orderByDesc('id');
+
+        // ?month=YYYY-MM keeps only requests created in that month.
+        $month = $request->query('month');
+        if (is_string($month) && preg_match('/^(\d{4})-(\d{2})$/', $month, $parts) && (int) $parts[2] >= 1 && (int) $parts[2] <= 12) {
+            $start = \Illuminate\Support\Carbon::create((int) $parts[1], (int) $parts[2], 1)->startOfDay();
+            $query->where('created_at', '>=', $start)->where('created_at', '<', $start->copy()->addMonth());
+        }
 
         if (is_string($status) && $status !== '' && $status !== 'all') {
             $query->where('status', $status);
@@ -54,6 +66,7 @@ class ProcurementController extends Controller
 
         $rows = $query->get()->map(function (ProcurementRequest $row) use ($request, $withItems) {
             $payload = $this->serialize($request, $row, false);
+            $payload['inventory_name'] = $row->inventory?->name;
             if ($withItems) {
                 $payload['items'] = $row->items->map(fn (ProcurementRequestItem $line) => [
                     'title' => $line->title,

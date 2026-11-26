@@ -9,7 +9,7 @@ import { barChartGutters, contentWidth, fitText } from "./ChartLayout.js";
 // Same specifiers as app.js so the Reports tab shares one instance of each page module.
 import InventoryView from "./InventoryView.js?v=113";
 import ForecastingView from "./ForecastingView.js?v=106";
-import ProcurementView from "./ProcurementView.js?v=106";
+import ProcurementView from "./ProcurementView.js?v=107";
 import CalendarView from "./CalendarView.js?v=104";
 
 class ReportsView {
@@ -325,7 +325,9 @@ class ReportsView {
     }
     if (report === 'procurement') {
       const particulars = document.getElementById('reportsProcurementParticulars')?.checked ?? false;
-      return ProcurementView.exportForReports(particulars);
+      const scope = document.getElementById('reportsProcurementScope')?.value === 'all' ? 'all' : 'current';
+      const month = document.getElementById('reportsProcurementMonth')?.value || '';
+      return ProcurementView.exportForReports(particulars, { scope, month });
     }
     if (report === 'calendar') {
       const value = document.getElementById('reportsCalendarMonth')?.value || '';
