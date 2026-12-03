@@ -40,6 +40,8 @@ const STANDARD_COLUMNS = [
   { key: "item", label: "Item Description", short: "Item", required: true, hint: "Item name" },
   { key: "size", label: "Unit", short: "Unit", hint: "Unit the item is counted in, such as pcs or meters" },
   { key: "stock", label: "Current Stock", short: "Stock", hint: "Quantity on hand right now" },
+  { key: "monthIn", label: "In", short: "In", hint: "Quantity received this month" },
+  { key: "monthOut", label: "Out", short: "Out", hint: "Quantity issued this month" },
   { key: "amc", label: "AMC", short: "AMC", hint: "Average Monthly Consumption: how many are used in a typical month" },
   { key: "cumulative", label: "Cumulative", short: "Cumul", hint: "Running total of AMC, used to sort items into FSN groups" },
   { key: "percent", label: "%", short: "%", hint: "Running share of total monthly use, used to sort items into FSN groups" },
@@ -70,7 +72,7 @@ const INVENTORY_COLUMNS = USES_MONTHLY_SHEET ? MONTHLY_SHEET_COLUMNS : STANDARD_
 
 const DEFAULT_VISIBLE_COLUMNS = USES_MONTHLY_SHEET
   ? MONTHLY_SHEET_COLUMNS.map((col) => col.key)
-  : ["no", "item", "size", "stock", "amc", "fsn", "trigger"];
+  : ["no", "item", "size", "stock", "monthIn", "monthOut", "amc", "fsn", "trigger"];
 
 class InventoryUi {
   constructor() {
@@ -85,7 +87,7 @@ class InventoryUi {
     // Monthly-sheet inventories have their own columns, so each remembers its own choice.
     this.visibleColumnsStorageKey = USES_MONTHLY_SHEET
       ? `inventoryVisibleColumns.${CURRENT_INVENTORY}`
-      : "inventoryVisibleColumns";
+      : "inventoryVisibleColumns.v2"; // v2 adds In and Out, so older saved choices reset once
     this.visibleColumns = new Set(DEFAULT_VISIBLE_COLUMNS);
     this.filteredItems = [];
     this.pagination = new Pagination({
@@ -642,7 +644,9 @@ class InventoryUi {
         <div class="viewItemModal__field"><span>Balance (Start of Month)</span><strong>${this.monthBalance(row.item)}</strong></div>
         <div class="viewItemModal__field"><span>In (This Month)</span><strong>${Number(row.item.monthIn) || 0}</strong></div>
         <div class="viewItemModal__field"><span>Out (This Month)</span><strong>${Number(row.item.monthOut) || 0}</strong></div>
-        <div class="viewItemModal__field"><span>Total Amount Issued (Net of VAT)</span><strong>₱${this.amountIssued(row.item).toFixed(2)}</strong></div>` : ""}
+        <div class="viewItemModal__field"><span>Total Amount Issued (Net of VAT)</span><strong>₱${this.amountIssued(row.item).toFixed(2)}</strong></div>` : `
+        <div class="viewItemModal__field"><span>In (This Month)</span><strong>${Number(row.item.monthIn) || 0}</strong></div>
+        <div class="viewItemModal__field"><span>Out (This Month)</span><strong>${Number(row.item.monthOut) || 0}</strong></div>`}
         <div class="viewItemModal__field"><span>Current Stock</span><strong>${row.currentStock}</strong></div>
         <div class="viewItemModal__field"><span>Average Monthly Consumption</span><strong>${row.amc}</strong></div>
         <div class="viewItemModal__field"><span>Cumulative Demand</span><strong>${row.cumulativeDemand}</strong></div>
