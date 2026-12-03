@@ -109,6 +109,10 @@ class Storage {
         }
 
         if (existed) {
+          // The server records a quantity change as this month's In or Out; mirror it here.
+          const change = (Number(data.quantity) || 0) - (Number(existed.quantity) || 0);
+          if (change > 0) existed.monthIn = (Number(existed.monthIn) || 0) + change;
+          if (change < 0) existed.monthOut = (Number(existed.monthOut) || 0) - change;
           existed.itemCode = result.itemCode ?? existed.itemCode;
           existed.title = data.title;
           existed.size = data.size;

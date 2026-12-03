@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Inventory;
 use App\Models\Item;
+use App\Models\Transaction;
 use App\Services\ActivityLogger;
 use App\Support\ActivityChangeSet;
 use App\Support\InventoryContext;
@@ -132,6 +133,18 @@ class ItemController extends Controller
                 ...$after,
                 'updated' => $now,
             ]);
+
+            // A stock adjustment counts as this month's In (increase) or Out (decrease).
+            $quantityChange = (int) $after['quantity'] - (int) ($current?->quantity ?? 0);
+            if ($current && $quantityChange !== 0) {
+                Transaction::create([
+                    'itemId' => $normalizedId,
+                    'action' => $quantityChange > 0 ? 'add' : 'use',
+                    'quantity' => abs($quantityChange),
+                    'transactionDate' => $now,
+                    'created_at' => $now,
+                ]);
+            }
 
             $this->activity->log(
                 $request,
